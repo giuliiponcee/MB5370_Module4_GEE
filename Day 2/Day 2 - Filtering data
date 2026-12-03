@@ -1,0 +1,73 @@
+// Imports
+var srtm = ee.Image("CGIAR/SRTM90_V4")
+var protected_areas = ee.FeatureCollection("WCMC/WDPA/current/polygons")
+
+// Add data
+Map.addLayer(srtm, {min: 0, max: 2500, palette: ['black','blue', 'orange', 'yellow']}, 'srtm');
+Map.addLayer(protected_areas, {color: 'yellow'}, 'Protected Areas')
+
+// Set Centre
+Map.setCenter(174.0638, -39.298, 9);
+
+// Set Map Options
+Map.setOptions('SATELLITE')
+
+// FILTERING
+
+//How many features in this collection? 
+//Example: How many protected areas?
+
+var no_pas = protected_areas.size();
+print('Number of protected areas:', no_pas);
+
+
+// ---var first_pa = protected_areas.first();
+//---print ('First PA:', first_pa);
+
+// this doesn't give us the first one in terms of years, for that we need to use the sort function:
+
+//---var first_pa_sorted = protected_areas.sort('STATUS_YR', false).first();
+//---print('First PA (sorted):', first_pa_sorted);
+
+// There's an error to find the first one because we get year 0 so we decided to say 'false' so that it gives us the last protected area instead of the first????
+
+
+//How many national parks?
+var national_parks = protected_areas.filter(ee.Filter.eq('IUCN_CAT', 'II')); // we said to filter with the cathegory and just select the cathegory II (that is the national parks)
+print('National parks size:', national_parks.size());
+Map.addLayer(national_parks, {color:'lime'}, 'national parks');
+
+//Spatial filter
+var countries = ee.FeatureCollection("USDOS/LSIB_SIMPLE/2017")
+print ('countries', countries.size()) //Print it
+Map.addLayer(countries)//add it
+
+//select new zealand
+var nz = countries.filter(ee.Filter.eq('country_co', 'NZ'))
+Map.addLayer(nz, {color:'white'}, 'nz')
+
+//Filter PA to NZ boundary
+//How many protected areas are there in nz?
+var nz_pas = protected_areas.filter(ee.Filter.bounds(nz))
+print("No PAS in NZ:", nz_pas.size())
+
+Map.addLayer(nz_pas, {color:'#a12a88'}, 'NZ PAs')
+
+//How many 'National parks' (e.g. Paluma) are in NZ?
+var national_parks_nz = nz_pas.filter(ee.Filter.eq('IUCN_CAT', 'II'))
+print("No NP in NZ:", national_parks_nz.size())
+
+// to make it more efficient we can do:
+var nz2 = ee.FeatureCollection("USDOS/LSIB_SIMPLE/2017") 
+  .filter(ee.Filter.bounds(nz)); // text filter all the countries to NZ
+  
+var nz_nps2 =  ee.FeatureCollection("WCMC/WDPA/current/polygons")
+    .filter(ee.Filter.eq('IUCN_CAT', 'II')) // text filter NZ PAs to IUCN 2
+    .filter(ee.Filter.bounds(nz2)); // spatial filter all PAS to NZ
+
+  print("No NP in NZ:", nz_nps2.size())
+
+//this way is simpler (we have less chunks)
+
+Map.addLayer(nz_nps2, {color: '#4a87f2'}, 'NZ National Parks')
+

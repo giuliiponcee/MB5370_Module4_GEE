@@ -1,0 +1,38 @@
+
+
+
+//POPULATION CHANGE
+
+var pop_result = ee.FeatureCollection('projects/platinum-wave-514300-v3/assets/pop_changePergrid')
+Map.addLayer(pop_result,'' ,'population result', false)
+print (pop_result)
+
+// Visualise result
+
+var empty = ee.Image().byte() // make an empty image
+var palette = ['green','yellow', 'orange', 'red'];
+var popChangePerEcoregion = empty.paint({
+  featureCollection: pop_result,
+  color:'mean'
+})
+
+Map.addLayer(popChangePerEcoregion, {max:112, palette: palette}, 'popChange_result')
+
+
+//NIGHT LIGHT CHANGE
+
+var nl_result = ee.FeatureCollection('projects/platinum-wave-514300-v3/assets/nl_changePegrid')
+Map.addLayer(nl_result, '', 'night light result', false)
+print (nl_result)
+
+// Visualise result
+
+var empty = ee.Image().byte() // make an empty image
+var nlChangePerEcoregion = empty.paint({
+  featureCollection: nl_result,
+  color:'mean'
+})
+
+Map.addLayer(nlChangePerEcoregion, {max:5, palette: palette}, 'nlChange_result')
+
+

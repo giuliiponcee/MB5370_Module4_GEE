@@ -1,0 +1,47 @@
+// Notes Workshop 1
+
+// Line comments start with two forward slashes. Like this line.
+
+print('hello word')
+
+print(42)
+
+var name_person = 'Giuli'
+print(name_person);
+
+
+// Variables are used to store objects, and are defined using the keyword var.
+var the_answer = 42; //number
+print(the_answer)
+
+var city = 'San Francisco';
+print (city);
+
+var population = 873965;
+print (population);
+
+print('The value for the population variable is:', population);
+
+var cities = ['Brisbane', 'Sydney', 'Adelaide'] //list
+print(cities)
+
+var cityData = {'city':'Brisbane', 'coords': [-12.1,37.7], 'population':20000}
+print(cityData)
+
+//Get earth engine working
+var a=1
+var b= 2
+print (a+b) //javascript
+
+var c = ee.Number(1)
+var d = ee.Number(2)
+
+var result= c.add(d)  // para hacer sumas podemos usar .add
+print(result)
+
+// We create a list with a sequence, first we put the first number, then the last and then the sequence we want (in this case each 5)
+
+var yearList = ee.List.sequence(1980,2020,5)
+print(yearList)
+
+

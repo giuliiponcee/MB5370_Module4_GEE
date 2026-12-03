@@ -1,0 +1,80 @@
+
+// REGION REDUCERS
+
+//Import datasets
+var srtm = ee.Image ("CGIAR/SRTM90_V4")
+var protected_areas = ee.FeatureCollection("WCMC/WDPA/current/polygons")
+
+//slope
+var slope = ee.Terrain.slope(srtm)
+
+//set map options
+Map.setOptions('SATELLITE')
+
+// Find Taranaki NP
+
+var taranaki = protected_areas.filter(ee.Filter.eq('NAME', 'Egmont National Park'));
+Map.addLayer(taranaki, {color:'orange'}, 'Mt Taranaki')
+
+//Applying first reducer
+
+// - Mean Slope (spatial reducer)
+var mean_slope = slope.reduceRegion({reducer: ee.Reducer.mean(), geometry: taranaki, scale:90}) // we are saying give me the mean slope inside of taranak region (geometry), that has a scale of 90
+print('mean slope', mean_slope )
+
+// - Max elevation (spatial reducer)
+var max_elevation = srtm.reduceRegion({reducer: ee.Reducer.max(), geometry: taranaki, scale:90})
+print('max elevation:', max_elevation)
+
+
+// - Max and min elevation (spatial reducer)
+var max_min_elevation = srtm.reduceRegion({reducer: ee.Reducer.minMax(), geometry: taranaki, scale:90})
+print('max and min elevation:', max_min_elevation)
+
+
+var taranaki_slope = slope.clip(taranaki)
+Map.addLayer (taranaki_slope, {palette: ['white', 'darkred', 'black'], min:0, max: 45}, 'taranaki slope')
+
+var slope_taranaki_mean = taranaki_slope. reduceRegion({reducer: ee.Reducer.mean(), geometry: taranaki, scale:90})
+print ('taranaki slope clipped mean:', slope_taranaki_mean)
+
+// - Elevation 
+
+var elevation1500 = srtm.gt(1500).selfMask().rename('area')
+var areaGt1500 = elevation1500
+  .multiply (ee.Image.pixelArea())
+  .reduceRegion ({ reducer:ee.Reducer.sum(), geometry: taranaki, scale: 90 })
+
+  
+print ('the area of Taranaki above 1500m2 (m2) is', areaGt1500)
+
+print ('The area of Taranaki above 1500m (km2) is', ee.Number(areaGt1500.get('area')).divide (1000*1000))
+
+//IMAGE REDUCERS
+
+var world_climate = ee.ImageCollection('WORLDCLIM/V1/MONTHLY')
+print (world_climate)
+
+//get 2 months
+
+var jan_climate = ee.Image('WORLDCLIM/V1/MONTHLY/01')
+var jul_climate = ee.Image('WORLDCLIM/V1/MONTHLY/07')
+
+//average temperatures
+// We need to change the scale of the temperature, if we don't all of the map is going to show red, we check the scale in the catalog
+var jan_climate_avg = jan_climate .select('tavg') 
+  .multiply(0.1)
+  .rename('ann_avg_t')
+var jul_climate_avg = jul_climate.select('tavg')
+  .multiply(0.1)
+  .rename('ann_avg_t')
+
+//Set visualization parameters
+var mean_temp_vis = {
+  min:-40,
+  max: 30,
+  palette: ['blue', 'purple', 'cyan', 'green', 'yellow', 'red']};
+  
+Map.addLayer(jan_climate_avg,mean_temp_vis, 'jan climate')
+Map.addLayer(jul_climate_avg,mean_temp_vis, 'jul climate')
+
