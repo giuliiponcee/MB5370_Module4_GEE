@@ -1,0 +1,268 @@
+---
+title: "Workshop 2"
+author: "Giuliana Ponce"
+output:
+  html_document:
+    code_folding: hide
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: false
+    number_sections: false
+    css: styles.css
+editor_options:
+  chunk_output_type: console
+---
+
+### Useful functions
+
+#### Imports
+
+``` javascript
+var srtm = ee.Image("CGIAR/SRTM90_V4")
+var protected_areas = ee.FeatureCollection("WCMC/WDPA/current/polygons")
+```
+
+#### Add data
+
+``` javascript
+Map.addLayer(srtm, {min: 0, max: 2500, palette: ['black','blue', 'orange', 'yellow']}, 'srtm');
+Map.addLayer(protected_areas, {color: 'yellow'}, 'Protected Areas')
+```
+
+#### Set Centre
+
+``` javascript
+Map.setCenter(174.0638, -39.298, 9);
+```
+
+#### Set Map Options
+
+``` javascript
+Map.setOptions('SATELLITE')
+```
+
+
+## FILTERING
+
+**How many features in this collection?**
+Example: How many protected areas?
+
+``` javascript
+var no_pas = protected_areas.size();
+print('Number of protected areas:', no_pas);
+
+var first_pa = protected_areas.first();
+print ('First PA:', first_pa);
+```
+
+this doesn't give us the first one in terms of years, for that we need to use the sort function:
+
+``` javascript
+var first_pa_sorted = protected_areas.sort('STATUS_YR', false).first();
+print('First PA (sorted):', first_pa_sorted);
+``` 
+
+There's an error to find the first one because we get year 0 so we decided to say 'false' so that it gives us the last protected area instead of the first????
+
+
+**How many national parks?**
+
+``` javascript
+var national_parks = protected_areas.filter(ee.Filter.eq('IUCN_CAT', 'II')); // we said to filter with the cathegory and just select the cathegory II (that is the national parks)
+print('National parks size:', national_parks.size());
+Map.addLayer(national_parks, {color:'lime'}, 'national parks');
+```
+
+Spatial filter
+
+``` javascript
+var countries = ee.FeatureCollection("USDOS/LSIB_SIMPLE/2017")
+print ('countries', countries.size()) //Print it
+Map.addLayer(countries)//add it
+```
+select new zealand
+
+``` javascript
+var nz = countries.filter(ee.Filter.eq('country_co', 'NZ'))
+Map.addLayer(nz, {color:'white'}, 'nz')
+```
+
+Filter PA to NZ boundary
+
+**How many protected areas are there in nz?**
+
+``` javascript
+var nz_pas = protected_areas.filter(ee.Filter.bounds(nz))
+print("No PAS in NZ:", nz_pas.size())
+
+Map.addLayer(nz_pas, {color:'#a12a88'}, 'NZ PAs')
+```
+
+**How many 'National parks' (e.g. Paluma) are in NZ?**
+
+``` javascript
+var national_parks_nz = nz_pas.filter(ee.Filter.eq('IUCN_CAT', 'II'))
+print("No NP in NZ:", national_parks_nz.size())
+```
+
+To make it more efficient we can do:
+
+``` javascript
+var nz2 = ee.FeatureCollection("USDOS/LSIB_SIMPLE/2017") 
+  .filter(ee.Filter.bounds(nz)); // text filter all the countries to NZ
+  
+var nz_nps2 =  ee.FeatureCollection("WCMC/WDPA/current/polygons")
+    .filter(ee.Filter.eq('IUCN_CAT', 'II')) // text filter NZ PAs to IUCN 2
+    .filter(ee.Filter.bounds(nz2)); // spatial filter all PAS to NZ
+
+  print("No NP in NZ:", nz_nps2.size())
+```
+
+this way is simpler (we have less chunks)
+
+``` javascript
+Map.addLayer(nz_nps2, {color: '#4a87f2'}, 'NZ National Parks')
+```
+
+
+## COMPUTATION
+
+``` javascript
+Map.setOptions('SATELLITE')
+var srtm = ee.Image ("CGIAR/SRTM90_V4")
+Map.addLayer(srtm, {palette:['black', '#f84001', '#ff9407', 'yellow', 'white', 'black'], min:0, max:2500},'srtm')
+```
+
+There's an error with th srtm satellite so we need to fix it
+
+``` javascript
+var srtm_fixed = srtm.add(10)
+Map.addLayer(srtm_fixed, {palette:['black', '#f84001', '#ff9407', 'yellow', 'white', 'black'], min:0, max:2500},'srtm fixed')
+
+var snow_line = srtm.gt(1800).selfMask()   // it's going to give us 1 if true, 0 if false. We are asking if elevation is bigger than 1. It is not a gradient, it's just if it is or is not bigger
+
+var tree_line =srtm.gt (1015).selfMask() //selfMask gets rid of 0 (we don't need them)
+Map.addLayer(tree_line, {palette: ['black', 'green']}, 'tree treshold')
+Map.addLayer(snow_line, {palette: ['black', 'pink']}, 'snow treshold')
+```
+
+** Calculate Slope **
+
+``` javascript
+var slope = ee.Terrain.slope(srtm)
+Map.addLayer(slope, {palette:['black', 'white']}, 'slope')
+```
+
+
+## REDUCERS
+
+### REGION REDUCERS
+
+Import datasets
+
+``` javascript
+var srtm = ee.Image ("CGIAR/SRTM90_V4")
+var protected_areas = ee.FeatureCollection("WCMC/WDPA/current/polygons")
+```
+
+Slope
+
+``` javascript
+var slope = ee.Terrain.slope(srtm)
+```
+
+Set map options
+
+``` javascript
+Map.setOptions('SATELLITE')
+```
+
+Find Taranaki NP
+
+``` javascript
+var taranaki = protected_areas.filter(ee.Filter.eq('NAME', 'Egmont National Park'));
+Map.addLayer(taranaki, {color:'orange'}, 'Mt Taranaki')
+```
+
+Applying first reducer
+
+- Mean Slope (spatial reducer)
+
+``` javascript
+var mean_slope = slope.reduceRegion({reducer: ee.Reducer.mean(), geometry: taranaki, scale:90}) // we are saying give me the mean slope inside of taranak region (geometry), that has a scale of 90
+print('mean slope', mean_slope )
+```
+
+- Max elevation (spatial reducer)
+
+``` javascript
+var max_elevation = srtm.reduceRegion({reducer: ee.Reducer.max(), geometry: taranaki, scale:90})
+print('max elevation:', max_elevation)
+```
+
+- Max and min elevation (spatial reducer)
+
+``` javascript
+var max_min_elevation = srtm.reduceRegion({reducer: ee.Reducer.minMax(), geometry: taranaki, scale:90})
+print('max and min elevation:', max_min_elevation)
+
+
+var taranaki_slope = slope.clip(taranaki)
+Map.addLayer (taranaki_slope, {palette: ['white', 'darkred', 'black'], min:0, max: 45}, 'taranaki slope')
+
+var slope_taranaki_mean = taranaki_slope. reduceRegion({reducer: ee.Reducer.mean(), geometry: taranaki, scale:90})
+print ('taranaki slope clipped mean:', slope_taranaki_mean)
+```
+
+- Elevation 
+
+``` javascript
+var elevation1500 = srtm.gt(1500).selfMask().rename('area')
+var areaGt1500 = elevation1500
+  .multiply (ee.Image.pixelArea())
+  .reduceRegion ({ reducer:ee.Reducer.sum(), geometry: taranaki, scale: 90 })
+
+  
+print ('the area of Taranaki above 1500m2 (m2) is', areaGt1500)
+
+print ('The area of Taranaki above 1500m (km2) is', ee.Number(areaGt1500.get('area')).divide (1000*1000))
+```
+
+### IMAGE REDUCERS
+
+``` javascript
+var world_climate = ee.ImageCollection('WORLDCLIM/V1/MONTHLY')
+print (world_climate)
+```
+
+get 2 months
+
+``` javascript
+var jan_climate = ee.Image('WORLDCLIM/V1/MONTHLY/01')
+var jul_climate = ee.Image('WORLDCLIM/V1/MONTHLY/07')
+```
+
+average temperatures
+We need to change the scale of the temperature, if we don't all of the map is going to show red, we check the scale in the catalog
+
+``` javascript
+var jan_climate_avg = jan_climate .select('tavg') 
+  .multiply(0.1)
+  .rename('ann_avg_t')
+var jul_climate_avg = jul_climate.select('tavg')
+  .multiply(0.1)
+  .rename('ann_avg_t')
+```
+
+Set visualization parameters
+
+``` javascript
+var mean_temp_vis = {
+  min:-40,
+  max: 30,
+  palette: ['blue', 'purple', 'cyan', 'green', 'yellow', 'red']};
+  
+Map.addLayer(jan_climate_avg,mean_temp_vis, 'jan climate')
+Map.addLayer(jul_climate_avg,mean_temp_vis, 'jul climate')
+```

@@ -1,0 +1,101 @@
+---
+title: "Workshop 1"
+author: "Giuliana Ponce"
+output:
+  html_document:
+    code_folding: hide
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: false
+    number_sections: false
+    css: styles.css
+editor_options:
+  chunk_output_type: console
+---
+
+# Introduction
+
+// Line comments start with two forward slashes. Like this line.
+
+``` javascript
+
+print('hello word')
+
+print(42)
+
+var name_person = 'Giuli'
+print(name_person);
+```
+
+Variables are used to store objects, and are defined using the keyword var.
+
+``` javascript
+var the_answer = 42; //number
+print(the_answer)
+
+var city = 'San Francisco';
+print (city);
+
+var population = 873965;
+print (population);
+
+print('The value for the population variable is:', population);
+
+var cities = ['Brisbane', 'Sydney', 'Adelaide'] //list
+print(cities)
+
+var cityData = {'city':'Brisbane', 'coords': [-12.1,37.7], 'population':20000}
+print(cityData)
+```
+
+#### Get earth engine working
+
+``` javascript
+var a=1
+var b= 2
+print (a+b) //javascript
+
+var c = ee.Number(1)
+var d = ee.Number(2)
+
+var result= c.add(d)  // para hacer sumas podemos usar .add
+print(result)
+```
+
+We create a list with a sequence, first we put the first number, then the last and then the sequence we want (in this case each 5)
+
+``` javascript
+var yearList = ee.List.sequence(1980,2020,5)
+print(yearList)
+```
+
+# Visualising Data
+
+## 1. Set up map
+
+``` javascript
+Map.setOptions('SATELLITE')  //   we changed the visualising to satellite
+Map.setCenter(174.0638,-39.2891,11)   // the last number is the zoom level
+```
+
+next to the console we have the inspector, if we are in that site and we press a pixel, it's going to show us the elevation
+
+Viz an image
+
+``` javascript
+var srtm = ee.Image("CGIAR/SRTM90_V4")
+
+print (srtm)
+
+Map.addLayer(srtm, {palette: ['black','gray', 'blue', 'lime', 'orange', 'yellow'], min:0, max:3000}, 'strm') // for adding the image to the map
+
+//we added the palette section to add some type of gradient with colors
+```
+
+Visualise a Feature
+
+``` javascript
+var wdpa= ee.FeatureCollection("WCMC/WDPA/current/polygons")
+Map.addLayer(wdpa, {color:'yellow'}, 'wdpa')
+```

@@ -1,0 +1,227 @@
+---
+title: "Workshop 4"
+author: "Giuliana Ponce"
+output:
+  html_document:
+    code_folding: hide
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: false
+    number_sections: false
+    css: styles.css
+editor_options:
+  chunk_output_type: console
+---
+
+``` javascript
+/**** Start of imports. If edited, may not auto-convert in the playground. ****/
+var Heron = /* color: #d63000 */ee.Feature(
+        ee.Geometry.Point([151.91121050262453, -23.441885901890988]),
+        {
+          "Station": "HeronIsland",
+          "system:index": "0"
+        }),
+    Hamilton = /* color: #98ff00 */ee.Feature(
+        ee.Geometry.Point([148.955594405329, -20.34441154773208]),
+        {
+          "Station": "HamiltonIsland",
+          "system:index": "0"
+        }),
+    lizard = /* color: #0b4a8b */ee.Feature(
+        ee.Geometry.Point([145.44558491660706, -14.667807499449204]),
+        {
+          "Station": "LizardIsland",
+          "system:index": "0"
+        }),
+    Daydream = /* color: #ffc82d */ee.Feature(
+        ee.Geometry.Point([148.8150494548576, -20.25135708805298]),
+        {
+          "Station": "DaydreamIsland",
+          "system:index": "0"
+        }),
+    Orpheus = /* color: #00ffff */ee.Feature(
+        ee.Geometry.Point([146.4844432968002, -18.612476281796745]),
+        {
+          "Station": "OrpheusIsland",
+          "system:index": "0"
+        }),
+    Curacao = /* color: #bf04c2 */ee.Feature(
+        ee.Geometry.Point([-68.96902710461174, 12.122374087757912]),
+        {
+          "Station": "CuracaoIsland",
+          "system:index": "0"
+        }),
+    Tobacco = /* color: #ffb4df */ee.Feature(
+        ee.Geometry.Point([-88.0612091808849, 16.898679876759218]),
+        {
+          "Station": "TobaccoIsland",
+          "system:index": "0"
+        }),
+    MiddleCaye = /* color: #ffc4b8 */ee.Feature(
+        ee.Geometry.Point([-87.81123514926078, 16.741463115100494]),
+        {
+          "Station": "MiddleCayeRS",
+          "system:index": "0"
+        }),
+    CarrieBow = /* color: #a1b7ff */ee.Feature(
+        ee.Geometry.Point([-88.08185086998914, 16.80286749723139]),
+        {
+          "Station": "CarrieBowRS",
+          "system:index": "0"
+        }),
+    Atoll = /* color: #009999 */ee.Feature(
+        ee.Geometry.Point([73.3629889709809, 5.44051053874338]),
+        {
+          "Station": "Atoll",
+          "system:index": "0"
+        }),
+    image = ee.Image("ACA/reef_habitat/v2_0");
+/***** End of imports. If edited, may not auto-convert in the playground. *****/
+```
+
+## Global variables
+
+``` javascript
+var distance = 800 //metres we are allowed to snorkel from the station
+```
+
+Find the stations
+
+``` javascript
+Map.setOptions('SATELLITE')
+Map.setCenter( 151.914, -23.441, 17) // zoom
+
+
+var field_stations = ee.FeatureCollection ([Heron, Hamilton, lizard, Daydream, Orpheus,Curacao, Tobacco, MiddleCaye, CarrieBow, Atoll])
+print(field_stations)
+```
+
+Import
+
+``` javascript
+var ACA= ee.Image("ACA/reef_habitat/v2_0");
+
+print(ACA)
+```
+
+Show the bethic data (band)
+
+``` javascript
+var benthic_ACA= ACA.select('benthic');
+
+var benthicColors =  [
+  '000000',
+  'ffffbe',
+  'e0d05e',
+  'b19c3a',
+  '668438',
+  'ff6161',
+  '9bcc4f'
+];
+Map.addLayer(benthic_ACA, {palette: benthicColors}, 'Benthic ACA', false);
+```
+
+Select coral and make it o masked
+
+``` javascript
+var coral = benthic_ACA.eq(15).selfMask();
+```
+
+Representation in the map with 0's masked
+
+``` javascript
+Map.addLayer(coral, 
+  {  min: 0,  
+    max: 1, 
+    palette:'#ff6161'} , 
+    'Coral / Algae (masked)');
+```
+
+**Buffering stations**
+
+1st station buffered
+
+``` javascript
+var buffered = ee.Feature(field_stations.first())
+  .buffer(300); 
+```  
+
+We are going to use 300 as buffer, this can be changed, but we need to have in consideration how much we can swim with all of the material for collecting data
+
+``` javascript
+Map.addLayer(buffered, 
+  {color: 'red'}, 
+  'First station buffer', false);
+```
+
+buffer all stations
+
+``` javascript
+var bufferer = function(feature) {
+  var buffered= feature.buffer(300)
+  return buffered;
+}
+
+
+var buffered_stations = field_stations.map(bufferer)
+
+print (buffered_stations)
+Map.addLayer(buffered_stations, 
+  {color: 'red'}, 
+  'Stations buffered');
+```
+  
+Calculating the area of coral cover inside the buffer
+
+``` javascript
+var pixel_area = ee.Image.pixelArea(); //measure area of pixels
+
+var coral_area = coral.multiply(pixel_area);
+
+var area_station = coral_area.reduceRegions({
+  collection: buffered_stations,
+  reducer: ee.Reducer.sum(),
+  scale: 5
+});
+
+print('Coral area per station:', area_station.sort('sum', false));
+
+Map.addLayer(area_station,{palette:['red']}, 'Coral area per station')
+```
+
+
+### EXPORTING
+
+``` javascript
+Export.table.toDrive({
+  collection: area_station, //type:FeatureCollection
+  description:'exportToDrive',
+  fileNamePrefix:  'coralcover_researchstations',
+  fileFormat:'CSV'
+})
+
+```
+
+**Images**
+
+``` javascript
+var Heron_Island = buffered_stations
+    .filter(ee.Filter.eq('Station', 'HeronIsland'));
+    
+var Heron_ACA = coral.clip(Heron_Island);
+
+Map.addLayer(Heron_ACA,  
+  {  min: 0,  
+    max: 1, 
+    palette:'#ff6161'},'Heron Island Coral Cover - Buffer')
+
+Export.image.toDrive({
+    image: Heron_ACA,
+    description: 'exportImageToDrive',
+    fileNamePrefix: 'ACA_Heron' ,
+    fileFormat: 'GeoTIFF',
+    scale: 5,
+  });
+```
+
