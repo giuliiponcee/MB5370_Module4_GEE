@@ -13,8 +13,6 @@ The main folders are organised as follows:
 - `Day 3/`: Night-time lights and population analysis.
 - `Day 4/`: Coral reef habitat analysis using the Allen Coral Atlas.
 
-
-
 ```
 MB5370_Module4_GEE/
 │
@@ -22,18 +20,26 @@ MB5370_Module4_GEE/
 ├── MB5370_Module4_GEE.Rproj
 │
 ├── Day 1/
+│   ├── Workshop 1.Rmd
+│   ├── Workshop 1.html
 │   ├── Day 1 - Introduction/
 │   └── Day 1 - Visualising Data/
 │
 ├── Day 2/
+│   ├── Workshop 2.Rmd
+│   ├── Workshop 2.html
 │   ├── Day 2 - Computation/
 │   ├── Day 2 - Filtering data/
 │   └── Day 2 - Reducers/
 │
 ├── Day 3/
+│   ├── Workshop 3.Rmd
+│   ├── Workshop 3.html
 │   ├── Day 3 - nightlights_population_script/
 │   └── Day 3 - nl_pop_results/
 │
 └── Day 4/
+    ├── Workshop 4.Rmd
+    ├── Workshop 4.html
     └── Day 4 - Allen Coral Atlas/
 ```
